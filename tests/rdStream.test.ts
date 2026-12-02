@@ -472,3 +472,64 @@ describe('rdStream — gate de idioma original (caso real "Kraken", noruega)', (
     expect(result.rdId).toBe('RD_NO');
   });
 });
+
+// Caso real "El Instituto" T1E4 (2026-12-01, TV): la copia `MULTi ... LUCKY.mkv` no
+// estaba en las descargas de RD y la resolvio el servidor (rd-stream) con SOLO el enlace
+// directo. Sin id de RD se reproducia tal cual: sin revisar las pistas (`fre1` primero,
+// sono en frances) y sin poder ajustar los subtitulos.
+describe('rdStream — copia resuelta en el servidor con solo el enlace directo', () => {
+  const LUCKY = {
+    name: '[RD+] Torrentio\n1080p',
+    title: 'The Institute 2025 S01E04 MULTi 1080p WEB H264-LUCKY\n👤 2 💾 3.98 GB ⚙️ ThePirateBay',
+    url: 'https://torrentio.strem.fun/resolve/realdebrid/TEST_TOKEN/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/null/0/The%20Institute%202025%20S01E04%20MULTi%201080p%20WEB%20H264-LUCKY.mkv',
+    infoHash: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    behaviorHints: { filename: 'The Institute 2025 S01E04 MULTi 1080p WEB H264-LUCKY.mkv' },
+  };
+  const DIRECTO = 'https://scl1-4.download.real-debrid.com/d/VGIWVQGXPAVSW124/The%20Institute%202025%20S01E04%20MULTi%201080p%20WEB%20H264-LUCKY.mkv';
+
+  function armar(servidor: { directUrl?: string | null; dash?: string | null; filename: string }) {
+    let consultasDescargas = 0;
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const resp = (json: unknown, u = url) =>
+        ({ ok: true, status: 200, url: u, json: async () => json, text: async () => JSON.stringify(json) }) as unknown as Response;
+      if (/external_ids/.test(url)) return resp({ imdb_id: 'tt10946316' });
+      if (/torrentio\.strem\.fun\/realdebrid=/.test(url)) return resp({ streams: [LUCKY] });
+      if (/resolve\/realdebrid\/TEST_TOKEN\/bbbb/.test(url)) return resp({});
+      if (/\/downloads\?limit=500/.test(url)) {
+        consultasDescargas++;
+        // Antes del servidor no esta; despues, la entrada que creo rd-stream.
+        return resp(
+          consultasDescargas === 1
+            ? []
+            : [{ id: 'VGIWVQGXPAVSW', download: DIRECTO, filename: 'The Institute 2025 S01E04 MULTi 1080p WEB H264-LUCKY.mkv', filesize: 3980000000 }]
+        );
+      }
+      return resp({});
+    });
+    const tmdbClient = createTmdbClient({ apiKey: 'TMDB_KEY', fetchImpl: fetchImpl as unknown as typeof fetch });
+    const torrentioClient = createTorrentioClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
+    const rdClient = createRealDebridClient({ rdToken: 'TEST_TOKEN', fetchImpl: fetchImpl as unknown as typeof fetch });
+    const serverResolve = vi.fn(async () => ({ torrentId: 'TOR1', ...servidor }));
+    return createRdStreamResolver({ rdToken: 'TEST_TOKEN', tmdbClient, torrentioClient, rdClient, serverResolve });
+  }
+
+  test('con solo el enlace directo de la misma copia, toma el id de RD y sigue el camino normal', async () => {
+    const r = await armar({ directUrl: DIRECTO, filename: '/The Institute 2025 S01E04 MULTi 1080p WEB H264-LUCKY.mkv' }).getStream(253372, 'tv', 1, 4);
+    expect(r.rdId).toBe('VGIWVQGXPAVSW');
+    expect(r.serverDirectUrl).toBe(null);
+    expect(r.serverTorrentId).toBe('TOR1');
+  });
+
+  test('si el servidor resolvio OTRA copia, no se toca: queda su enlace directo', async () => {
+    const r = await armar({ directUrl: DIRECTO, filename: '/Otra.Copia.S01E04.mkv' }).getStream(253372, 'tv', 1, 4);
+    expect(r.rdId).toBe(null);
+    expect(r.serverDirectUrl).toBe(DIRECTO);
+  });
+
+  test('si el servidor entrego una conversion (DASH), el camino del servidor no cambia', async () => {
+    const r = await armar({ dash: 'https://x/t/abc/manifest.mpd', directUrl: DIRECTO, filename: '/The Institute 2025 S01E04 MULTi 1080p WEB H264-LUCKY.mkv' }).getStream(253372, 'tv', 1, 4);
+    expect(r.rdId).toBe(null);
+    expect(r.serverDashUrl).toBe('https://x/t/abc/manifest.mpd');
+  });
+});

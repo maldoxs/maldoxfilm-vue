@@ -44,6 +44,7 @@ import {
   hasSpa,
   hasLatino,
   soloDeEstaPelicula,
+  matchInDownloads,
 } from './streamSelector';
 
 /**
@@ -403,6 +404,29 @@ export function createRdStreamResolver(opts: RdStreamResolverOptions): RdStreamR
               '| filename:',
               sr.filename
             );
+            // Si el servidor solo entrego el enlace directo de la MISMA copia elegida, se
+            // busca su id en las descargas de RD y la copia sigue el camino normal. Sin id
+            // se reproducia tal cual: sin revisar las pistas reales ni poder ajustar los
+            // subtitulos. Caso "El Instituto" T1E4 (2026-12-01, TV): `MULTi ... LUCKY.mkv`
+            // trae `fre1` primero y `eng1` despues, y sono en frances.
+            const soloDirecto = !!sr.directUrl && !sr.dash && !sr.hls && !sr.liveMP4;
+            const nombreServidor = (sr.filename || '').replace(/^\/+/, '').toLowerCase();
+            const nombreElegido = (selected.streamFilename || '').replace(/^\/+/, '').toLowerCase();
+            if (soloDirecto && nombreServidor && nombreServidor === nombreElegido && selected.url) {
+              try {
+                const descargas = await rdClient.fetchDownloads();
+                const enRd = matchInDownloads(sr.directUrl as string, sr.directUrl as string, sr.filename || null, descargas);
+                if (enRd?.id) {
+                  selected.rdId = enRd.id;
+                  selected.rdDownloadUrl = enRd.download || null;
+                  selected.rdFilesize = enRd.filesize || 0;
+                  selected.serverDirectUrl = null;
+                  console.warn('[RD] Copia resuelta en el servidor con id de RD → camino normal | id:', enRd.id);
+                }
+              } catch {
+                /* sin lista de descargas: queda el enlace directo, como antes */
+              }
+            }
           }
         }
       }

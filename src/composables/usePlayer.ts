@@ -1882,6 +1882,10 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       return;
     }
 
+    // Copia resuelta en el servidor que pasa al camino normal (ver rdStream): el torrent
+    // que creo el servidor se sigue borrando al cerrar (ADR-006).
+    if (selected.serverTorrentId) sessionTorrentIds.add(selected.serverTorrentId);
+
     if (!streamUrl) {
       // Distinguir "esta pelicula no esta en RD" de "RD no esta configurado". Sin token,
       // Torrentio no puede consultar la cuenta y devuelve CERO candidatos para TODAS las
