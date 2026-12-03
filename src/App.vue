@@ -128,15 +128,28 @@ function onToggleAppFullscreen() {
 // una sola vez, y se desengancha — el usuario lo siente como si viniera activado de entrada.
 onMounted(() => {
   if (!deviceStore.isTV) return;
-  const requestOnce = () => {
-    document.removeEventListener('click', requestOnce);
-    document.removeEventListener('keydown', requestOnce);
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    }
+  // Se pide en CADA gesto mientras la pagina no este en pantalla completa, no una sola
+  // vez: si el primer gesto era una flecha del control y la TV no la aceptaba, no se
+  // volvia a intentar y la pantalla completa entraba recien al apretar Reproducir. Ahi
+  // desaparecia la barra del navegador y la pagina se agrandaba de golpe: el "pequeño
+  // descuadre" al dar Continuar (2026-12-03). Ya en pantalla completa no se pide de nuevo:
+  // reafirmarla tambien reacomoda la pagina en la TV.
+  let avisado = false;
+  const pedirPantallaCompleta = () => {
+    if (document.fullscreenElement) return;
+    const pedido = document.documentElement.requestFullscreen?.();
+    if (!pedido) return;
+    pedido
+      .then(() => {
+        if (!avisado) console.warn('[RD] Pantalla completa activada al primer gesto aceptado');
+        avisado = true;
+      })
+      .catch((e: unknown) => {
+        console.warn('[RD] Pantalla completa rechazada por la TV:', (e as Error)?.name || 'error');
+      });
   };
-  document.addEventListener('click', requestOnce);
-  document.addEventListener('keydown', requestOnce);
+  document.addEventListener('click', pedirPantallaCompleta);
+  document.addEventListener('keydown', pedirPantallaCompleta);
 
   // Precarga del chunk de Buscar (TV). `/buscar` es un `import()` dinámico, así que la
   // PRIMERA vez que se pulsa Buscar hay que descargar y parsear su chunk ANTES de pintar

@@ -290,7 +290,11 @@ async function loadDetail() {
   data.value = null;
   episodes.value = [];
   trailerKey.value = null;
-  activeSeason.value = props.season && props.season > 0 ? props.season : 1;
+  // Manda la temporada que el usuario esta viendo: el catalogo abre toda serie con /1/1,
+  // asi que la de la ruta casi siempre es 1 aunque vaya en la 2.
+  const temporadaVista = prog.value?.season;
+  activeSeason.value =
+    temporadaVista && temporadaVista > 0 ? temporadaVista : props.season && props.season > 0 ? props.season : 1;
 
   try {
     const res = await tmdbClient.get<DetailData>(
