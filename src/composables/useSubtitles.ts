@@ -405,7 +405,8 @@ export function useSubtitles(opts: UseSubtitlesOptions): UseSubtitlesReturn {
           const rh = await fetchImpl(qh, { headers, signal }).then((r) => r.json());
           const todos = (rh.data ?? []) as OpenSubtitle[];
           const exactos = todos.filter((x) => x.attributes?.moviehash_match);
-          const enEspanol = exactos.filter((x) => /^es/i.test(x.attributes?.language || ''));
+          // OpenSubtitles marca el español de Latinoamerica como `ea` y el de España como `es`.
+          const enEspanol = exactos.filter((x) => /^(es|ea)/i.test(x.attributes?.language || ''));
           releaseExacto = exactos[0]?.attributes?.release || null;
           console.warn(
             '[SUB] Huella del archivo:',
@@ -427,7 +428,7 @@ export function useSubtitles(opts: UseSubtitlesOptions): UseSubtitlesReturn {
       // nombre del archivo, que puede venir renombrado.
       if (releaseExacto) {
         try {
-          const qr = `${OS_BASE}?languages=es&query=${encodeURIComponent(releaseExacto)}&imdb_id=${numId}`;
+          const qr = `${OS_BASE}?languages=ea,es&query=${encodeURIComponent(releaseExacto)}&imdb_id=${numId}`;
           const rr = await fetchImpl(qr, { headers, signal }).then((r) => r.json());
           console.warn('[SUB] Búsqueda por el release real:', rr.total_count ?? 0, 'resultados');
           if (rr.data?.length) fundir(rr.data as OpenSubtitle[]);
@@ -438,7 +439,7 @@ export function useSubtitles(opts: UseSubtitlesOptions): UseSubtitlesReturn {
 
       if (releaseName) {
         try {
-          const q1 = `${OS_BASE}?languages=es&query=${encodeURIComponent(releaseName)}&imdb_id=${numId}`;
+          const q1 = `${OS_BASE}?languages=ea,es&query=${encodeURIComponent(releaseName)}&imdb_id=${numId}`;
           const r1 = await fetchImpl(q1, { headers, signal }).then((r) => r.json());
           // Log de diagnóstico — preserva índex.html línea 5247 (1:1).
           console.warn('[SUB] Búsqueda por release:', r1.total_count, 'resultados');
@@ -460,7 +461,7 @@ export function useSubtitles(opts: UseSubtitlesOptions): UseSubtitlesReturn {
         try {
           const typeQs =
             type === 'tv' ? `&type=episode&season_number=${season}&episode_number=${episode}` : '&type=movie';
-          const q2 = `${OS_BASE}?languages=es&imdb_id=${numId}${typeQs}`;
+          const q2 = `${OS_BASE}?languages=ea,es&imdb_id=${numId}${typeQs}`;
           const r2 = await fetchImpl(q2, { headers, signal }).then((r) => r.json());
           // Log de diagnóstico — preserva índex.html línea 5258 (1:1).
           console.warn('[SUB] Búsqueda por IMDB ID:', r2.total_count, 'resultados');
