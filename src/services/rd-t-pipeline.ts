@@ -145,17 +145,24 @@ export async function waitForSegmentAt(
  */
 export function pickBestAudio(
   tracks: TpipelineAudioTrack[],
-  idiomaOriginal?: string | null
+  idiomaOriginal?: string | null,
+  nombreDiceLatino = false
 ): string {
   const latino = tracks.find(
     (t) => /lat/i.test(t.id) || /latino|latin/i.test(t.lang)
   );
   if (latino) return latino.id;
 
+  // Regla del usuario (2026-12-03): una pista "Spanish" sin aclarar solo se usa si el
+  // nombre de la copia dice latino, o si la pelicula es española. Antes se tomaba
+  // cualquiera, incluso castellano de España.
+  const esPeliculaEspanola = (idiomaOriginal || '').slice(0, 2).toLowerCase() === 'es';
   const spanish = tracks.find(
-    (t) => /^(spa|es)/i.test(t.iso) || /spanish|español/i.test(t.lang)
+    (t) =>
+      (/^(spa|es)/i.test(t.iso) || /spanish|español/i.test(t.lang)) &&
+      (esPeliculaEspanola || !/castellano|castilian|spain|espa[ñn]a/i.test(`${t.lang} ${t.id}`))
   );
-  if (spanish) return spanish.id;
+  if (spanish && (nombreDiceLatino || esPeliculaEspanola)) return spanish.id;
 
   // 3. El idioma ORIGINAL de la película, ANTES que el inglés: una película
   // francesa se mira en francés con subtítulos, no doblada. Faltaba acá

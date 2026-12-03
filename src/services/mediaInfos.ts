@@ -233,9 +233,15 @@ const CASTELLANO_EXPLICITO = /castellano|castilian|spain|espa[ñn]a|es-es/i;
  *
  * Devuelve -1 si no hay pista en español, o si la única es castellano de España.
  */
-export function posicionAudioEspanol(info: MediaInfos): number {
+export function posicionAudioEspanol(info: MediaInfos, nombreDiceLatino = false): number {
   const latino = info.audio.findIndex(isLatinoTrack);
   if (latino >= 0) return latino;
+  // Regla del usuario (2026-12-03): RD marca toda pista en español como "Spanish" y no
+  // dice si es latino o castellano. Una pista asi solo cuenta como latina si el nombre
+  // de la copia lo dice ("Latino", "Dual-Lat"); si no, suena el original o el ingles
+  // con subtitulos. Antes se aceptaba cualquier "Spanish", y en la TV podia sonar
+  // castellano.
+  if (!nombreDiceLatino) return -1;
   return info.audio.findIndex(
     (t) => isSpanishTrack(t) && !CASTELLANO_EXPLICITO.test(`${t.lang} ${t.token}`)
   );
@@ -280,8 +286,8 @@ const INGLES_RE = /(^|[^a-z])(eng|en)\d*([^a-z]|$)|english|ingl[eé]s/i;
  * posicionAudioPreferida — qué pista conviene activar, y si esa pista es
  * española, según el orden de preferencia acordado:
  *
- *   1. latino
- *   2. español que no sea castellano de España
+ *   1. latino (pista que dice latino, o "Spanish" en una copia cuyo nombre dice latino)
+ *   2. si la pelicula es española, su pista en español
  *   3. el idioma ORIGINAL de la película
  *   4. inglés
  *   5. ninguna: queda la que trae el archivo
@@ -297,9 +303,10 @@ const INGLES_RE = /(^|[^a-z])(eng|en)\d*([^a-z]|$)|english|ingl[eé]s/i;
  */
 export function posicionAudioPreferida(
   info: MediaInfos,
-  idiomaOriginal?: string | null
+  idiomaOriginal?: string | null,
+  nombreDiceLatino = false
 ): { indice: number; esEspanol: boolean } {
-  const español = posicionAudioEspanol(info);
+  const español = posicionAudioEspanol(info, nombreDiceLatino);
   if (español >= 0) return { indice: español, esEspanol: true };
 
   // Si la película ES española, su pista en castellano no es un doblaje: es el
@@ -332,10 +339,11 @@ export function posicionAudioPreferida(
 export function pistaQueDebeSonarSeOye(
   info: MediaInfos,
   idiomaOriginal: string | null | undefined,
-  ac3Ok = false
+  ac3Ok = false,
+  nombreDiceLatino = false
 ): boolean | null {
   if (!info.audio.length) return null;
-  const { indice } = posicionAudioPreferida(info, idiomaOriginal);
+  const { indice } = posicionAudioPreferida(info, idiomaOriginal, nombreDiceLatino);
   const pista = info.audio[indice >= 0 ? indice : 0];
   return hasNativeDecodableAudio({ ...info, audio: [pista] }, ac3Ok);
 }
@@ -348,10 +356,14 @@ const IDIOMA_DESCONOCIDO_RE = /^(und|unk|unknown|mis|zxx|)$/i;
  * idioma se haga lo que se haga, y convertirla no lo arregla. Sin idioma original de
  * TMDB no se decide (false), y una sola pista sin idioma declarado tampoco descarta.
  */
-export function sinPistaEnIdiomaAceptable(info: MediaInfos, idiomaOriginal: string | null | undefined): boolean {
+export function sinPistaEnIdiomaAceptable(
+  info: MediaInfos,
+  idiomaOriginal: string | null | undefined,
+  nombreDiceLatino = false
+): boolean {
   if (!idiomaOriginal || !info.audio.length) return false;
   if (info.audio.some((t) => IDIOMA_DESCONOCIDO_RE.test((t.langIso || '').trim()))) return false;
-  return posicionAudioPreferida(info, idiomaOriginal).indice < 0;
+  return posicionAudioPreferida(info, idiomaOriginal, nombreDiceLatino).indice < 0;
 }
 
 /** ¿El archivo tiene subtítulos en español embebidos? (sincronizados, del propio archivo). */

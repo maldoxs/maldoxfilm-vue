@@ -55,8 +55,8 @@
     "iphone": "video-no-se-muestra"
    },
    "Dreamcatcher 2003 Multi 1080p Blu-ray x264 DTS-HD MA 5.1-DTOne": {
-    "tv": "pista-correcta-no-es-la-primera",
-    "iphone": "pista-correcta-no-es-la-primera"
+    "tv": "audio-no-se-oye",
+    "iphone": "audio-no-se-oye"
    },
    "Dreamcatcher 2003 1080p Bluray OPUS 5 1 AV1-WhiskeyJack.mkv": {
     "tv": "ok",
@@ -65,7 +65,7 @@
   },
   "pendiente": [
    "iPhone: HEVC sale como no soportado por la deteccion (MediaSource no existe en iPhone); RARBG deberia sonar directo.",
-   "DTOne: la pista que corresponde es spa1 (cuarta); RD no distingue si es latino o castellano, eso sigue saliendo del nombre."
+   "DTOne: sus pistas \"Spanish\" no dicen latino y el nombre tampoco; por la regla del usuario (2026-12-03) no se usan. Queda el ingles, que es DTS: no se oye directo."
   ],
   "primeraHoy": "Dreamcatcher - Horror 2003 Eng Rus Ukr Multi Subs 1080p [H264-mp4].mp4"
  },

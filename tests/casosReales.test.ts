@@ -3,22 +3,15 @@
  * que fallo en uso, con la lista real de copias de Torrentio, los titulos de TMDB y las
  * pistas reales de RD. Ningun cambio en la seleccion se publica si este banco falla.
  *
- * `veredictoDePistas` reune los controles que hoy hace el reproductor con las pistas
- * reales (usePlayer: copia elegida y respaldos). Cuando exista la validacion unica en
- * src, este archivo pasa a usarla y los veredictos esperados no cambian.
+ * Los veredictos salen de la validacion unica de la app (src/services/validacionCopia),
+ * la misma que usa el reproductor para la copia elegida y los respaldos.
  */
 import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { soloDeEstaPelicula, selectBestStream, isCachedStream } from '../src/services/streamSelector';
-import {
-  parseMediaInfos,
-  videoCodecUnplayableInBrowser,
-  videoNeedsHevcSupport,
-  pistaQueDebeSonarSeOye,
-  sinPistaEnIdiomaAceptable,
-  posicionAudioPreferida,
-} from '../src/services/mediaInfos';
+import { parseMediaInfos } from '../src/services/mediaInfos';
+import { validarCopia } from '../src/services/validacionCopia';
 import type { TorrentioStream } from '../src/types';
 
 const DIR = resolve(__dirname, 'fixtures/casos');
@@ -50,14 +43,8 @@ const EQUIPOS = {
 
 const nombre = (s: TorrentioStream) => s.behaviorHints?.filename || (s.title || '').split('\n')[0];
 
-export function veredictoDePistas(raw: unknown, idiomaOriginal: string | null, eq: { ac3: boolean; hevc: boolean }): string {
-  const info = parseMediaInfos(raw);
-  if (videoCodecUnplayableInBrowser(info)) return 'video-no-se-muestra';
-  if (videoNeedsHevcSupport(info) === true && !eq.hevc) return 'hevc-no-soportado';
-  if (pistaQueDebeSonarSeOye(info, idiomaOriginal, eq.ac3) === false) return 'audio-no-se-oye';
-  if (sinPistaEnIdiomaAceptable(info, idiomaOriginal)) return 'sin-idioma-aceptable';
-  if (posicionAudioPreferida(info, idiomaOriginal).indice > 0) return 'pista-correcta-no-es-la-primera';
-  return 'ok';
+function veredictoDePistas(raw: unknown, nombreCopia: string, idiomaOriginal: string | null, eq: { ac3: boolean; hevc: boolean }): string {
+  return validarCopia(parseMediaInfos(raw), { idiomaOriginal, nombreCopia, equipo: eq }).veredicto;
 }
 
 /** Lo mismo que hace rdStream: filtro de obra (solo peliculas) y seleccion por nombre. */
@@ -103,7 +90,7 @@ describe('banco de casos reales', () => {
           expect(p, `faltan las pistas de ${n}`).toBeTruthy();
           for (const [equipo, valor] of Object.entries(esperado)) {
             const eq = EQUIPOS[equipo as keyof typeof EQUIPOS];
-            expect(veredictoDePistas({ details: p!.details }, captura.idiomaOriginal, eq), equipo).toBe(valor);
+            expect(veredictoDePistas({ details: p!.details }, n, captura.idiomaOriginal, eq), equipo).toBe(valor);
           }
         });
       }

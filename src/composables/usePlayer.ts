@@ -49,17 +49,7 @@ import {
   type MediaSourceLike,
 } from '../services/playback';
 import { pickHlsFallbackFromTranscode, pickDashUrlFromTranscode } from '../services/realdebrid';
-import {
-  parseMediaInfos,
-  pickSpanishAudioToken,
-  hasNativeDecodableAudio,
-  videoNeedsHevcSupport,
-  videoCodecUnplayableInBrowser,
-  firstAudioTrackIsSpanish,
-  posicionAudioPreferida,
-  pistaQueDebeSonarSeOye,
-  sinPistaEnIdiomaAceptable,
-} from '../services/mediaInfos';
+import { parseMediaInfos, pickSpanishAudioToken } from '../services/mediaInfos';
 import {
   resolveTpipeline,
   resolveRawToRdId,
@@ -70,6 +60,7 @@ import {
   type TpipelineResolveResult,
 } from '../services/rd-t-pipeline';
 import type { RealDebridClient } from '../services/realdebrid';
+import { validarCopia, nombreDiceLatino } from '../services/validacionCopia';
 import type { RdStreamResolver } from '../services/rdStream';
 import { usePlayerStore } from '../stores/player';
 import type { SelectedStream } from '../types';
@@ -1691,7 +1682,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
 
     if (playerStore.isStale(myGen)) return true; // stale = no seguir (handled)
 
-    const audio = pickBestAudio(resolved.audioTracks, selected.idiomaOriginal);
+    const audio = pickBestAudio(resolved.audioTracks, selected.idiomaOriginal, nombreDiceLatino(params.streamFn));
     const isSpanish = /lat|spa|es/i.test(audio);
 
     tpipelineState = { resolved, audio, myGen };
@@ -1993,17 +1984,19 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
     if (rdId) {
       try {
         const info = parseMediaInfos(await opts.rdClient.fetchMediaInfos(rdId));
-        // Se mira la pista que va a sonar, no "alguna": DTS primero y AAC despues en
-        // otro idioma sonaba mudo aunque el archivo tuviera audio decodificable.
-        realAudioOk = pistaQueDebeSonarSeOye(info, selected.idiomaOriginal, ac3Ok);
-        idiomaNoSirve = sinPistaEnIdiomaAceptable(info, selected.idiomaOriginal);
-        realIsHevc = videoNeedsHevcSupport(info);
-        primeraPistaEsEspanol = firstAudioTrackIsSpanish(info);
-        audioSegunRd = {
-          ...posicionAudioPreferida(info, selected.idiomaOriginal),
-          totalPistas: info.audio.length,
-        };
-        videoNoReproducible = videoCodecUnplayableInBrowser(info);
+        // La misma validacion que los respaldos (validacionCopia): la pista que va a
+        // sonar, no "alguna"; idioma con la regla del latino; video que se muestra.
+        const v = validarCopia(info, {
+          idiomaOriginal: selected.idiomaOriginal,
+          nombreCopia: streamFn,
+          equipo: { ac3: ac3Ok, hevc: hevcOk },
+        });
+        realAudioOk = v.audioSeOye;
+        idiomaNoSirve = v.sinIdiomaAceptable;
+        realIsHevc = v.esHevc;
+        primeraPistaEsEspanol = v.primeraEsEspanol;
+        audioSegunRd = { indice: v.indice, esEspanol: v.esEspanol, totalPistas: v.totalPistas };
+        videoNoReproducible = v.videoNoSeMuestra;
         console.warn(
           `[RD] mediaInfos (códec REAL) → video: ${info.videoCodec ?? 'desconocido'} | audio: ${
             info.audio.map((a) => `${a.token}=${a.codec}`).join(', ') || 'sin pistas'
@@ -2038,16 +2031,21 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
             info.audio.map((a) => `${a.token}=${a.codec}`).join(', ') || 'sin pistas'
           }`
         );
-        // Se mira la PRIMERA pista, que es la que suena en reproduccion directa: la copia
-        // DTOne de "Dreamcatcher" trae DTS primero y AAC despues, y sonaria muda.
-        const primera = info.audio.slice(0, 1);
-        if (primera.length && hasNativeDecodableAudio({ ...info, audio: primera }, ac3Ok) === false)
-          return 'su primera pista de audio no se puede reproducir en este equipo';
-        if (sinPistaEnIdiomaAceptable(info, selected.idiomaOriginal)) return 'ninguna pista está en un idioma que sirva';
-        if (videoCodecUnplayableInBrowser(info)) return 'su video no se puede mostrar';
-        if (videoNeedsHevcSupport(info) === true && !hevcOk) return 'su video es HEVC y este equipo no lo reproduce';
-        if (posicionAudioPreferida(info, selected.idiomaOriginal).indice > 0) return 'la primera pista está en otro idioma';
-        return '';
+        // La misma validacion que la copia elegida (validacionCopia). En un respaldo la
+        // pista que corresponde tiene que ser la primera, que es la que suena directo.
+        const v = validarCopia(info, {
+          idiomaOriginal: selected.idiomaOriginal,
+          nombreCopia: nombre,
+          equipo: { ac3: ac3Ok, hevc: hevcOk },
+        });
+        const motivos: Record<string, string> = {
+          'video-no-se-muestra': 'su video no se puede mostrar',
+          'hevc-no-soportado': 'su video es HEVC y este equipo no lo reproduce',
+          'audio-no-se-oye': 'su pista de audio no se puede reproducir en este equipo',
+          'sin-idioma-aceptable': 'ninguna pista está en un idioma que sirva',
+          'pista-correcta-no-es-la-primera': 'la primera pista está en otro idioma',
+        };
+        return v.veredicto === 'ok' ? '' : motivos[v.veredicto];
       } catch {
         return '';
       }
@@ -2168,8 +2166,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
         if (playerStore.isStale(myGen)) return;
         if (otraPorCodec) {
           const pistas = (video as HTMLVideoElement & { audioTracks?: AudioTrackListLike }).audioTracks;
-          const diceLatino =
-            /\blatino\b|\blat\b|dual.?lat|cinecalidad/i.test(streamFn || '') && !/castellano/i.test(streamFn || '');
+          const diceLatino = nombreDiceLatino(streamFn);
           // `audioSegunRd` NO se pasa: ese orden de pistas se midió sobre el archivo que
           // se acaba de rechazar, y aplicarlo a otra copia activaría la pista equivocada.
           const enEspanol = pistas && pistas.length ? applyPreferredAudioTrack(pistas, diceLatino, null) : null;
@@ -2238,7 +2235,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       const otraPorIdioma = listaRespaldos.length ? await probarRespaldos() : null;
       if (playerStore.isStale(myGen)) return;
       if (otraPorIdioma) {
-        const diceLatinoI = /\blatino\b|\blat\b|dual.?lat|cinecalidad/i.test(streamFn || '') && !/castellano/i.test(streamFn || '');
+        const diceLatinoI = nombreDiceLatino(streamFn);
         arrancarRespaldo(otraPorIdioma, diceLatinoI);
         return;
       }
@@ -2262,9 +2259,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       // NOMBRE del release si: `...ENG.LATINO.HINDI...` o `Dual-Lat` estan diciendo que
       // ese "spa" es latino. Sin esa señal, una pista ambigua no se activa, por la regla
       // de siempre: mejor ingles con subtitulos que castellano.
-      const nombreDiceLatino =
-        /\blatino\b|\blat\b|dual.?lat|cinecalidad/i.test(streamFn || '') &&
-        !/castellano/i.test(streamFn || '');
+      const nombreLatino = nombreDiceLatino(streamFn);
 
       motivoFalloDirecto = '';
       // Caso "Dreamcatcher" (2026-11-16): la MP4 verificada por RD no recibio ni un dato
@@ -2291,7 +2286,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
         // no-español, con los subtitulos encendidos.
         const pistas = (video as HTMLVideoElement & { audioTracks?: AudioTrackListLike }).audioTracks;
         const sonandoEnEspanol =
-          pistas && pistas.length ? applyPreferredAudioTrack(pistas, nombreDiceLatino, audioSegunRd) : null;
+          pistas && pistas.length ? applyPreferredAudioTrack(pistas, nombreLatino, audioSegunRd) : null;
         if (sonandoEnEspanol !== null) {
           console.warn(
             `[RD] Direct Play: ${pistas!.length} pistas de audio → ${
@@ -2334,7 +2329,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
           const otraPorIdioma = listaRespaldos.length ? await probarRespaldos() : null;
           if (playerStore.isStale(myGen)) return;
           if (otraPorIdioma) {
-            arrancarRespaldo(otraPorIdioma, nombreDiceLatino);
+            arrancarRespaldo(otraPorIdioma, nombreLatino);
             return;
           }
           video.pause();
@@ -2399,7 +2394,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
         if (!otraCopia) motivoFalloDirecto = motivoDeLaElegida;
       }
       if (otraCopia) {
-        arrancarRespaldo(otraCopia, nombreDiceLatino);
+        arrancarRespaldo(otraCopia, nombreLatino);
         return;
       }
       if (enTv && rdId) {
@@ -2436,7 +2431,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       const otra = listaRespaldos.length ? await probarRespaldos() : null;
       if (playerStore.isStale(myGen)) return;
       if (otra) {
-        const diceLatinoR = /\blatino\b|\blat\b|dual.?lat|cinecalidad/i.test(streamFn || '') && !/castellano/i.test(streamFn || '');
+        const diceLatinoR = nombreDiceLatino(streamFn);
         arrancarRespaldo(otra, diceLatinoR);
         return;
       }
