@@ -1,0 +1,55 @@
+{
+ "_": "Pistas reales (mediaInfos de RD) medidas en sesiones anteriores para copias que ya no estan en las descargas de la cuenta. Clave: nombre del archivo, o primera linea del titulo cuando Torrentio no da archivo. Cada entrada dice de donde sale.",
+ "Dreamcatcher - Horror 2003 Eng Rus Ukr Multi Subs 1080p [H264-mp4].mp4": {
+  "fuente": "log de la TV 2026-11-16 (sessions/2026-11-16.md)",
+  "details": { "video": { "und1": { "codec": "h264" } }, "audio": { "eng1": { "lang": "English", "lang_iso": "eng", "codec": "aac" }, "eng2": { "lang": "English", "lang_iso": "eng", "codec": "dts" }, "rus1": { "lang": "Russian", "lang_iso": "rus", "codec": "aac" }, "ukr1": { "lang": "Ukrainian", "lang_iso": "ukr", "codec": "aac" } } }
+ },
+ "Dreamcatcher (2003)(FHD)(x264)(1080p)(BluRay)(English-CZ) PHDTeam .mkv": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md)",
+  "details": { "video": { "und1": { "codec": "h264" } }, "audio": { "cze1": { "lang": "Czech", "lang_iso": "cze", "codec": "ac3" }, "eng1": { "lang": "English", "lang_iso": "eng", "codec": "ac3" } } }
+ },
+ "Dreamcatcher.2003.1080p.BluRay.x265.10bit.5,1ch(xxxpav69).mkv": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md)",
+  "details": { "video": { "eng1": { "codec": "hevc" } }, "audio": { "eng1": { "lang": "English", "lang_iso": "eng", "codec": "dts" } } }
+ },
+ "Dreamcatcher 2003 Multi 1080p Blu-ray x264 DTS-HD MA 5.1-DTOne": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md)",
+  "details": { "video": { "eng1": { "codec": "h264" } }, "audio": { "eng1": { "lang": "English", "lang_iso": "eng", "codec": "dts" }, "fre1": { "lang": "French", "lang_iso": "fre", "codec": "aac" }, "ger1": { "lang": "German", "lang_iso": "ger", "codec": "aac" }, "spa1": { "lang": "Spanish", "lang_iso": "spa", "codec": "aac" }, "spa2": { "lang": "Spanish", "lang_iso": "spa", "codec": "aac" }, "por1": { "lang": "Portuguese", "lang_iso": "por", "codec": "aac" }, "rus1": { "lang": "Russian", "lang_iso": "rus", "codec": "aac" }, "jpn1": { "lang": "Japanese", "lang_iso": "jpn", "codec": "aac" } } }
+ },
+ "Dreamcatcher.2003.1080p.BluRay.x265-RARBG": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md); archivo Dreamcatcher.2003.1080p.BluRay.x265-RARBG.mp4",
+  "details": { "video": { "und1": { "codec": "hevc" } }, "audio": { "eng1": { "lang": "English", "lang_iso": "eng", "codec": "aac" } } }
+ },
+ "Dreamcatcher 2003 1080p Bluray OPUS 5 1 AV1-WhiskeyJack.mkv": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md)",
+  "details": { "video": { "und1": { "codec": "av1" } }, "audio": { "eng1": { "lang": "English", "lang_iso": "eng", "codec": "opus" } } }
+ },
+ "Dreamcatcher 2003.mkv": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md); el Upscaled 2160p HDR10 FLAC",
+  "details": { "video": { "und1": { "codec": "hevc" } }, "audio": { "eng1": { "lang": "English", "lang_iso": "eng", "codec": "dts" } } }
+ },
+ "Dreamcatcher.avi": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md)",
+  "details": { "video": { "und1": { "codec": "mpeg4" } }, "audio": { "und1": { "lang": "Unknown", "lang_iso": "und", "codec": "mp3" } } }
+ },
+ "granica720p.mkv": {
+  "fuente": "log de la TV 2026-11-15 (sessions/2026-11-15.md)",
+  "details": { "video": { "und1": { "codec": "h264" } }, "audio": { "rus1": { "lang": "Russian", "lang_iso": "rus", "codec": "ac3" }, "fre1": { "lang": "French", "lang_iso": "fre", "codec": "dts" } } }
+ },
+ "Frontiers.2007.FRENCH.UNCUT.1080p.BluRay.x265-VXT.mp4": {
+  "fuente": "mediaInfos 2026-11-16 (sessions/2026-11-16.md)",
+  "details": { "video": { "und1": { "codec": "hevc" } }, "audio": { "fre1": { "lang": "French", "lang_iso": "fre", "codec": "aac" } } }
+ },
+ "Cats Eye.avi": {
+  "fuente": "log de la TV 2026-11-15 (sessions/2026-11-15.md)",
+  "details": { "video": { "und1": { "codec": "mpeg4" } }, "audio": { "und1": { "lang": "Unknown", "lang_iso": "und", "codec": "mp3" } } }
+ },
+ "Dìdi (弟弟) (2024).1080p.dual-lat.cinecalidad.day.mp4": {
+  "fuente": "log de la TV 2026-11-21 (sessions/2026-11-21.md); otra pelicula",
+  "details": { "video": { "und1": { "codec": "h264" } }, "audio": { "spa1": { "lang": "Spanish", "lang_iso": "spa", "codec": "aac" }, "eng1": { "lang": "English", "lang_iso": "eng", "codec": "aac" } } }
+ },
+ "Dr.Mabuse.The.Gambler.1922.Part.1.720p.BRRip.x264-Classics.mkv": {
+  "fuente": "log de la TV 2026-11-21 (sessions/2026-11-21.md); otra pelicula",
+  "details": { "video": { "und1": { "codec": "h264" } }, "audio": { "eng1": { "lang": "English", "lang_iso": "eng", "codec": "aac" } } }
+ }
+}

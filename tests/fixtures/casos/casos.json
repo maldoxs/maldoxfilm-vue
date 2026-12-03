@@ -1,0 +1,157 @@
+{
+ "_": "Banco de casos reales. Cada caso es una pelicula o capitulo que fallo en uso. 'otraPelicula': copias de otra obra que nunca se deben elegir. 'correctaTv': la copia que debe sonar en la TV. 'veredictos': lo que deben decir las pistas reales de cada copia en cada equipo (tv = LG con AC3 y HEVC; iphone = como lo trata la app hoy, sin AC3 ni HEVC directo). 'pendiente': lo que el banco deja marcado para cambiar. 'primeraHoy': la copia que la seleccion pone primera hoy; si cambia, el test avisa.",
+ "oddity": {
+  "falla": "2026-11-21, TV: se reprodujo Didi, otra pelicula que Torrentio mezclo en la lista; el latino la puso primera.",
+  "otraPelicula": [
+   "Dìdi (弟弟) (2024).1080p.dual-lat.cinecalidad.day.mp4"
+  ],
+  "correctaTv": "Médium.2024.1080P-Dual-Lat.mkv",
+  "veredictos": {
+   "Médium.2024.1080P-Dual-Lat.mkv": {
+    "tv": "ok",
+    "iphone": "ok"
+   },
+   "Oddity 2024 1080p BluRay x264-OFT.mkv": {
+    "tv": "ok",
+    "iphone": "audio-no-se-oye"
+   },
+   "Oddity 2024 1080p BluRay DD 5 1 x264-playHD.mkv": {
+    "tv": "ok",
+    "iphone": "audio-no-se-oye"
+   }
+  },
+  "pendiente": [
+   "iPhone: AC3 limitado a la TV; OFT y playHD (AC3) no se oyen directo en iPhone hasta medirlo."
+  ],
+  "primeraHoy": "Médium.2024.1080P-Dual-Lat.mkv"
+ },
+ "dreamcatcher": {
+  "falla": "2026-11-16, TV: sono en checo (respaldo PHDTeam, checo primero) y despues sin sonido (respaldo xxxpav69, solo DTS).",
+  "otraPelicula": [],
+  "correctaTv": "Dreamcatcher - Horror 2003 Eng Rus Ukr Multi Subs 1080p [H264-mp4].mp4",
+  "veredictos": {
+   "Dreamcatcher - Horror 2003 Eng Rus Ukr Multi Subs 1080p [H264-mp4].mp4": {
+    "tv": "ok",
+    "iphone": "ok"
+   },
+   "Dreamcatcher (2003)(FHD)(x264)(1080p)(BluRay)(English-CZ) PHDTeam .mkv": {
+    "tv": "pista-correcta-no-es-la-primera",
+    "iphone": "audio-no-se-oye"
+   },
+   "Dreamcatcher.2003.1080p.BluRay.x265.10bit.5,1ch(xxxpav69).mkv": {
+    "tv": "audio-no-se-oye",
+    "iphone": "hevc-no-soportado"
+   },
+   "Dreamcatcher 2003.mkv": {
+    "tv": "audio-no-se-oye",
+    "iphone": "hevc-no-soportado"
+   },
+   "Dreamcatcher.2003.1080p.BluRay.x265-RARBG": {
+    "tv": "ok",
+    "iphone": "hevc-no-soportado"
+   },
+   "Dreamcatcher.avi": {
+    "tv": "video-no-se-muestra",
+    "iphone": "video-no-se-muestra"
+   },
+   "Dreamcatcher 2003 Multi 1080p Blu-ray x264 DTS-HD MA 5.1-DTOne": {
+    "tv": "pista-correcta-no-es-la-primera",
+    "iphone": "pista-correcta-no-es-la-primera"
+   },
+   "Dreamcatcher 2003 1080p Bluray OPUS 5 1 AV1-WhiskeyJack.mkv": {
+    "tv": "ok",
+    "iphone": "ok"
+   }
+  },
+  "pendiente": [
+   "iPhone: HEVC sale como no soportado por la deteccion (MediaSource no existe en iPhone); RARBG deberia sonar directo.",
+   "DTOne: la pista que corresponde es spa1 (cuarta); RD no distingue si es latino o castellano, eso sigue saliendo del nombre."
+  ],
+  "primeraHoy": "Dreamcatcher - Horror 2003 Eng Rus Ukr Multi Subs 1080p [H264-mp4].mp4"
+ },
+ "frontiers": {
+  "falla": "2026-11-15, TV: sono en ruso (granica720p.mkv, ruso primero, frances original en DTS).",
+  "otraPelicula": [],
+  "correctaTv": "Frontiers.2007.FRENCH.UNCUT.1080p.BluRay.x265-VXT.mp4",
+  "veredictos": {
+   "Frontiers.2007.FRENCH.UNCUT.1080p.BluRay.x265-VXT.mp4": {
+    "tv": "ok",
+    "iphone": "hevc-no-soportado"
+   },
+   "granica720p.mkv": {
+    "tv": "audio-no-se-oye",
+    "iphone": "audio-no-se-oye"
+   }
+  },
+  "pendiente": [
+   "iPhone: HEVC sale como no soportado por la deteccion; VXT deberia sonar directo."
+  ],
+  "primeraHoy": "Frontiers.2007.FRENCH.UNCUT.1080p.BluRay.x265-VXT.mp4"
+ },
+ "catseye": {
+  "falla": "2026-11-15, TV: se eligio Cats Eye.avi (mpeg4, no se puede mostrar).",
+  "otraPelicula": [],
+  "correctaTv": "Cats Eye 1985 REMASTERED 1080p BluRay HEVC x265 5.1 BONE.mkv",
+  "veredictos": {
+   "Cats Eye 1985 REMASTERED 1080p BluRay HEVC x265 5.1 BONE.mkv": {
+    "tv": "ok",
+    "iphone": "hevc-no-soportado"
+   },
+   "Cats Eye.avi": {
+    "tv": "video-no-se-muestra",
+    "iphone": "video-no-se-muestra"
+   }
+  },
+  "pendiente": [
+   "iPhone: BONE es MKV, que el iPhone no abre; no hay MP4 cacheada."
+  ],
+  "primeraHoy": "Cats Eye 1985 REMASTERED 1080p BluRay HEVC x265 5.1 BONE.mkv"
+ },
+ "1922": {
+  "falla": "2026-11-21, TV: se reprodujo Dr.Mabuse.The.Gambler.1922, una pelicula de 1922; el titulo es un numero.",
+  "otraPelicula": [
+   "Dr.Mabuse.The.Gambler.1922.Part.1.720p.BRRip.x264-Classics.mkv",
+   "192 - 1987-10-19 - TNG S01 E05 - Haven - BS.mkv"
+  ],
+  "correctaTv": null,
+  "veredictos": {},
+  "pendiente": [
+   "Sin pistas medidas de las copias de 2017 (MIRCrew, YTS): se miden en el paso de verificar antes de elegir."
+  ],
+  "primeraHoy": "1922 (2017) 1080p H264 iTA EnG AC3 5.1 Sub iTA EnG AsPiDe-MIRCrew.mkv"
+ },
+ "instituto-t1e4": {
+  "falla": "2026-12-01, TV: sono en frances. LUCKY (MULTi) trae frances primero; entro por el servidor sin id de RD y no se revisaron las pistas.",
+  "otraPelicula": [],
+  "correctaTv": null,
+  "veredictos": {
+   "The Institute 2025 S01E04 MULTi 1080p WEB H264-LUCKY.mkv": {
+    "tv": "pista-correcta-no-es-la-primera",
+    "iphone": "audio-no-se-oye"
+   }
+  },
+  "pendiente": [
+   "La seleccion por nombre pone primera a LUCKY (frances primero). Debe ganar una copia con el ingles primero; FENiX, HiggsBoson y ELiTE sin pistas medidas."
+  ],
+  "primeraHoy": "The Institute 2025 S01E04 MULTi 1080p WEB H264-LUCKY.mkv"
+ },
+ "instituto-t2e1": {
+  "falla": "2026-12-03, TV: sin subtitulos. OpenSubtitles marca el español latino como 'ea' y la app buscaba solo 'es'.",
+  "otraPelicula": [],
+  "correctaTv": "The.Institute.S02E01.The.Reckoning.720p.H.264.mp4",
+  "veredictos": {
+   "The.Institute.S02E01.The.Reckoning.720p.H.264.mp4": {
+    "tv": "ok",
+    "iphone": "ok"
+   }
+  },
+  "subtitulosEsperados": {
+   "consulta": "episode_number=1&imdb_id=10946316&languages=ea,es&season_number=2&type=episode",
+   "resultados": 2,
+   "idioma": "ea",
+   "medido": "2026-12-03"
+  },
+  "pendiente": [],
+  "primeraHoy": "The.Institute.S02E01.The.Reckoning.720p.H.264.mp4"
+ }
+}
