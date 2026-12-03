@@ -3,7 +3,8 @@
  * ║  REGLA DE SELECCIÓN — la única. Leerla antes de tocar cualquier peso.    ║
  * ╚══════════════════════════════════════════════════════════════════════════╝
  *
- *   0. DESCARTES        basura (sample/trailer/<50 MB) · idioma incompatible
+ *   0. DESCARTES        otra pelicula (titulos y año de TMDB, `soloDeEstaPelicula`) ·
+ *                       basura (sample/trailer/<50 MB) · idioma incompatible
  *                       sin ES/EN y que NO es el original · grabación de cine
  *
  *   1. CLASE            manda SOBRE el puntaje (`playbackClass`)
@@ -17,9 +18,15 @@
  *
  *   3. IDIOMA           latino +200 (+60 si va primero) · ORIGINAL +80 ·
  *                       inglés +10 · doblada a idioma ajeno -120 ·
- *                       NUNCA castellano de España
+ *                       NUNCA castellano de España. Al elegir la PISTA:
+ *                       latino → (pelicula española: su español) → original →
+ *                       ingles; una pista "Spanish" sin aclarar solo cuenta
+ *                       como latina si el nombre de la copia lo dice.
  *
- *   4. ADR-010          el códec REAL de `mediaInfos` manda sobre el nombre
+ *   4. ADR-010          el códec REAL de `mediaInfos` manda sobre el nombre; la
+ *                       copia que suena la decide `validarCopia`
+ *                       (services/validacionCopia.ts), no este archivo. Este
+ *                       archivo solo ORDENA qué copias revisar primero.
  *
  * ── Por qué la clase A tiene exclusiones puestas a mano ──────────────────────
  *
@@ -40,8 +47,8 @@
  * puntos no mueve nada cuando la clase ya decidió.
  *
  * ── Antes de cambiar un peso ─────────────────────────────────────────────────
- * Correr el selector sobre las copias REALES del log y comparar el orden antes
- * y después. El castigo de -120 al doblaje ajeno no movió absolutamente nada
+ * Correr el banco de casos reales (tests/casosReales.test.ts) y el selector sobre
+ * las copias REALES del log, y comparar el orden antes y después. El castigo de -120 al doblaje ajeno no movió absolutamente nada
  * hasta que además se lo sacó de la clase A, y eso solo se vio midiendo.
  *
  * streamSelector — la cascada de selección de streams de Real-Debrid/Torrentio.
