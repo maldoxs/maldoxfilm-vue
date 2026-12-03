@@ -2324,44 +2324,8 @@ html.tv-mode .source-btn:focus {
   }
 }
 
-/* ── TV mode — preserva overrides de líneas ~2270-2400 ── */
-/* En el original el player se abría con `.player-page.active`; en la migración
-   `.player-page` es la vista de ruta (siempre "activa") y NUNCA recibe `.active`,
-   por lo que esa regla quedaba muerta y se perdía la promoción de capa GPU de la
-   página → en TV el video caía a un overlay de hardware ("pantalla azul"). Se
-   aplica directo a `.player-page` para restaurar el comportamiento del original. */
-:global(html.tv-mode) .player-page {
-  /* Forzar el player a pantalla completa en TV — PRESERVADO del original
-     (index.html ~2099): la migración había perdido este `width/height: 100v*`,
-     por eso en TV el player quedaba achicado en una franja y el resto azul. */
-  left: 0 !important;
-  right: 0 !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  will-change: transform;
-  transform: translateZ(0);
-}
-:global(html.tv-mode) .player-back {
-  width: 60px;
-  height: 60px;
-  top: 64px;
-  left: 20px;
-}
-/* El botón "Ver desde el inicio" comparte .player-back (mismo tamaño/top en TV) pero
-   necesita su propio `left` para no superponerse con la flecha "Volver". */
-:global(html.tv-mode) .player-restart {
-  left: 96px;
-}
-:global(html.tv-mode) .player-back svg {
-  width: 32px;
-  height: 32px;
-  stroke-width: 2.2;
-}
-/* El hover/foco del botón Volver en TV se define en `style.css` (global): aquí en
-   scoped, `:global(html.tv-mode) .x:focus` rompía el compilador y aplicaba los
-   estilos a `<html>` entero (fondo azul tras ver una película). */
+/* ── TV ── Las reglas de TV del reproductor (pantalla completa y capa de dibujo del
+   video, que evita la "pantalla azul") van en `style.css`: en estilos scoped,
+   `:global(html.tv-mode) .x` se compila como `html.tv-mode` solo y caia sobre la
+   pagina entera. */
 </style>

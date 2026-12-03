@@ -467,17 +467,6 @@ function onSetSpeed(value: number) {
 }
 
 /* ── TV: panel más ancho para que el audio no se corte y la sincronización entre ── */
-:global(html.tv-mode) .player-settings-panel {
-  width: 560px;
-}
-:global(html.tv-mode) .sp-row {
-  font-size: 1rem;
-  padding: 13px 28px;
-}
-:global(html.tv-mode) .sp-offset-btn {
-  font-size: 0.82rem;
-  padding: 8px 13px;
-}
 .sp-offset-btn {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);

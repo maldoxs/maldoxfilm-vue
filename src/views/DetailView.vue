@@ -1524,21 +1524,6 @@ onBeforeUnmount(() => {
 }
 
 /* TV mode — preservado de `html.tv-mode .dp-*` (líneas ~2116-2167) */
-:global(html.tv-mode) .dp-title {
-  font-size: 2.6rem !important;
-}
-:global(html.tv-mode) .dp-overview {
-  font-size: 0.95rem !important;
-  line-height: 1.7 !important;
-}
-:global(html.tv-mode) .dp-play-btn {
-  font-size: 1.18rem !important;
-  padding: 18px 38px !important;
-}
-:global(html.tv-mode) .dp-sec-btn {
-  font-size: 1.05rem !important;
-  padding: 16px 28px !important;
-}
 /* El foco de los botones del detalle en TV se define en `style.css` (global):
    `:global(html.tv-mode) .x:focus` en scoped rompía el compilador y aplicaba el
    outline a `<html>` entero (la "línea azul"). */

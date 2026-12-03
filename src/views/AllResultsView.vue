@@ -370,15 +370,6 @@ function goBack() {
 }
 
 /* TV: pósters aún más grandes + más aire (preserva `html.tv-mode .all-results-grid`). */
-:global(html.tv-mode) .all-results-grid {
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 28px;
-}
-:global(html.tv-mode) .all-results-header,
-:global(html.tv-mode) .all-results-body {
-  padding-left: 64px;
-  padding-right: 64px;
-}
 
 @media (max-width: 640px) {
   .all-results-header,

@@ -279,3 +279,34 @@ html.tv-mode .dp-ep-bar-tv .dp-ep-bar-fill {
   background: #5b7cff;
   box-shadow: 0 0 6px rgba(91, 124, 255, 0.9);
 }
+
+/* TV: estado fijo de la pagina desde que abre la app. Habia reglas de TV escritas
+   en los componentes como `:global(html.tv-mode) .x`, que Vue compila como
+   `html.tv-mode` solo: le cambiaban margenes, letra, ancho y hasta opacidad a la
+   pagina entera cada vez que se cargaba su pantalla. Al apretar Reproducir los
+   margenes pasaban de 16/28 px a 0 y el ancho de 1912 a 1920 px: el "pequeño zoom"
+   que se veia antes de arrancar. Se deja fijo el estado que la TV tenia la mayor
+   parte del tiempo (despues de abrir una ficha y reproducir): letra 1.05rem,
+   interlineado 1.7, sin margenes y la capa de dibujo del video activada. */
+html.tv-mode {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  padding: 0;
+  margin: 0;
+  will-change: transform;
+  transform: translateZ(0);
+}
+/* Reproductor a pantalla completa en TV, con su propia capa de dibujo: sin ella el
+   video caia a un overlay de hardware ("pantalla azul"). */
+html.tv-mode .player-page {
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  will-change: transform;
+  transform: translateZ(0);
+}

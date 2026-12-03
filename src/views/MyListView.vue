@@ -179,14 +179,6 @@ function onDeleteKeydown(e: KeyboardEvent, id: string) {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 /* TV: posters y texto más grandes en Mi Lista (a pedido) */
-:global(html.tv-mode) .all-results-grid {
-  gap: 22px;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-}
-:global(html.tv-mode) .card-title {
-  font-size: 1.05rem;
-  margin-top: 10px;
-}
 .all-results-grid .card {
   min-width: unset;
   width: 100%;
@@ -251,12 +243,6 @@ function onDeleteKeydown(e: KeyboardEvent, id: string) {
 }
 
 /* En TV: siempre visible (sin hover) — preservado de `html.tv-mode .ml-del-btn` */
-:global(html.tv-mode) .ml-del-btn {
-  opacity: 0.7;
-  width: 32px;
-  height: 32px;
-  font-size: 1rem;
-}
 /* El foco del botón borrar en TV se define en `style.css` (global): aquí en scoped,
    `:global(html.tv-mode) .x:focus` rompía el compilador y aplicaba el outline a
    `<html>` entero. */
