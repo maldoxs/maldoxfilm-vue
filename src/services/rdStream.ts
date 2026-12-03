@@ -414,8 +414,16 @@ export function createRdStreamResolver(opts: RdStreamResolverOptions): RdStreamR
             const nombreElegido = (selected.streamFilename || '').replace(/^\/+/, '').toLowerCase();
             if (soloDirecto && nombreServidor && nombreServidor === nombreElegido && selected.url) {
               try {
-                const descargas = await rdClient.fetchDownloads();
-                const enRd = matchInDownloads(sr.directUrl as string, sr.directUrl as string, sr.filename || null, descargas);
+                // La entrada la acaba de crear el servidor y la lista de descargas de RD
+                // puede tardar un momento en mostrarla (El Instituto T2E1, 2026-12-03):
+                // hasta tres intentos antes de seguir con el enlace directo.
+                let enRd: ReturnType<typeof matchInDownloads> = undefined;
+                for (let intento = 0; intento < 3 && !enRd?.id; intento++) {
+                  if (intento > 0) await new Promise((r) => setTimeout(r, 1200));
+                  const descargas = await rdClient.fetchDownloads();
+                  enRd = matchInDownloads(sr.directUrl as string, sr.directUrl as string, sr.filename || null, descargas);
+                }
+                if (!enRd?.id) console.warn('[RD] La copia resuelta en el servidor no aparece en las descargas de RD → enlace directo sin id');
                 if (enRd?.id) {
                   selected.rdId = enRd.id;
                   selected.rdDownloadUrl = enRd.download || null;
