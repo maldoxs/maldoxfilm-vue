@@ -20,6 +20,7 @@
  */
 
 import { ref, onBeforeUnmount, type Ref } from 'vue';
+import { anotarPausaDelUsuario, olvidarPausaDelUsuario } from '../services/pausaUsuario';
 
 export interface UseNetflixControlsOptions {
   videoRef: Ref<HTMLVideoElement | null | undefined>;
@@ -214,8 +215,13 @@ export function useNetflixControls(opts: UseNetflixControlsOptions): UseNetflixC
   function togglePlay() {
     const v = video();
     if (!v) return;
-    if (v.paused) v.play().catch(() => {});
-    else v.pause();
+    if (v.paused) {
+      olvidarPausaDelUsuario();
+      v.play().catch(() => {});
+    } else {
+      anotarPausaDelUsuario();
+      v.pause();
+    }
   }
 
   // ── skip — línea ~4160-4187 (preserva el "congelado" de la barra durante el seek) ──

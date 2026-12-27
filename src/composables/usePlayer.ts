@@ -69,6 +69,7 @@ import {
 } from '../services/validacionCopia';
 import type { RdStreamResolver } from '../services/rdStream';
 import { usePlayerStore } from '../stores/player';
+import { debeQuedarEnPausa, olvidarPausaDelUsuario, pausaDelUsuarioDesde } from '../services/pausaUsuario';
 import type { SelectedStream } from '../types';
 
 /**
@@ -1158,8 +1159,14 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       return;
     }
     opts.onToast('🔄 Reconectando con el servidor...');
+    const inicioRecuperacion = Date.now();
     try {
       await stallRecoverFn(video);
+      // Si la persona pauso mientras se reconectaba, la recarga no la deja reproduciendo.
+      if (pausaDelUsuarioDesde() >= inicioRecuperacion && !video.paused) {
+        console.warn('[PLAYER] Reconexión terminada: se respeta la pausa del usuario');
+        video.pause();
+      }
       stallLastTime = video.currentTime;
       stallStuckSince = 0;
     } catch (e) {
@@ -1613,6 +1620,8 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
     const { resolved, audio, myGen } = tpipelineState;
     if (playerStore.isStale(myGen)) return;
 
+    // Con el video en pausa de la persona y sin gestos recientes, la recarga es automatica.
+    const quedarEnPausa = debeQuedarEnPausa({ estabaEnPausa: video.paused, ultimoGestoMs: ultimoGestoUsuario });
     _tReloading = true;
     tpipelineSeeking.value = true;
     video.pause();
@@ -1640,6 +1649,10 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       currentDashUrl = mpdUrl;
 
       video.muted = false;
+      if (quedarEnPausa) {
+        console.warn(`[/t/] Shaka listo en offset=${t}s, queda en pausa (la pausó el usuario)`);
+        return;
+      }
       // playNoBlock (2026-07-06): mismo bug de video.play() colgado para siempre en TV,
       // confirmado por badge de diagnóstico — ver definición de playNoBlock más arriba.
       await playNoBlock(video);
@@ -1821,6 +1834,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
   }) {
     const video = opts.videoRef.value;
     if (!video) return;
+    olvidarPausaDelUsuario();
 
     // Si es OTRO título (o es la primera carga), el contador de recuperaciones
     // arranca de cero: lo que falló en la película anterior no dice nada de esta.
