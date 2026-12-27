@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "build": "vue-tsc -b && vitest run && vite build",
+    "test": "vitest run",
     "preview": "vite preview"
   },
   "//browserslist": "Piso de compatibilidad (LG webOS 3 = Chromium 38, p.ej. UH8500). Lo lee autoprefixer para agregar prefijos -webkit-/-moz-. NO afecta el target del build moderno de Vite (eso es build.target) ni a plugin-legacy (que tiene sus targets explícitos en vite.config.ts).",

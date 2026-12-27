@@ -9,7 +9,7 @@
  * que `useToast` (singleton), pero para clientes de red en vez de estado UI.
  *
  * ⚠️ SEGURIDAD — RD_TOKEN (ver también `services/realdebrid.ts`/`rdStream.ts`):
- * el token `Z5EQ6B2BAS6ZKOYCD6EWAQENYST6B6TUQKQOWAVYJ26RBVYI7HQA` que vivía
+ * el token que vivía
  * hardcodeado en el original (línea ~4708 aprox.) está COMPROMETIDO/EXPUESTO
  * PÚBLICAMENTE. NO se reincorpora aquí bajo ninguna forma (ni `.env`, ni
  * `VITE_*`, ni hardcode). En su lugar, `fetchRdToken()` pide el token a una
