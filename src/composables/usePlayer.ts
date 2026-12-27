@@ -836,6 +836,10 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
             resolve();
           } else {
             abandonado = true;
+            // Un video de pocos segundos es el aviso de "descargando" que entrega el enlace
+            // mientras RD agrega el archivo, no la pelicula.
+            motivoFalloDirecto = `el enlace entregó un video de ${Math.round(video.duration || 0)}s, no el capítulo`;
+            console.warn(`[RD] Direct Play: duración ${video.duration}s (mínimo ${MIN_VALID_DURATION_SEC}s) — se descarta`);
             video.src = '';
             resolve();
           }

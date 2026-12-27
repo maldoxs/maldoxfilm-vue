@@ -185,6 +185,12 @@ export function extractTitleYear(s: TorrentioStream): { title: string; year: str
 
 const SEQUEL_MARKER_RE = /\b(2|3|4|5|ii|iii|iv|v)\b/i;
 
+/** Temporada y capitulo de un nombre de archivo ("S01E05" o "1x05") como "1x5", o null. */
+export function marcaEpisodio(nombre: string): string | null {
+  const m = nombre.match(/s(\d{1,2})[ ._-]?e(\d{1,3})(?!\d)/i) || nombre.match(/\b(\d{1,2})x(\d{1,3})\b/i);
+  return m ? `${Number(m[1])}x${Number(m[2])}` : null;
+}
+
 /** Minusculas, sin tildes, y todo lo que no sea letra o numero pasa a ser un espacio. */
 export function normalizarTitulo(texto: string): string {
   return texto
@@ -327,9 +333,17 @@ export function findCachedByTitleYear(
     .filter((w) => w.length > 3); // descarta "the"/"and"/"of" — deja palabras con peso real
   if (!titleWords.length) return undefined;
   const targetHasSequelMarker = SEQUEL_MARKER_RE.test(ty.title);
+  // En series el titulo y el año son los mismos en todos los capitulos: sin exigir el
+  // episodio, el rescate tomaba el capitulo anterior que ya estaba en la cuenta.
+  let episodioBuscado: string | null = null;
+  for (const s of streams) {
+    episodioBuscado = marcaEpisodio(extractFilename(s)) || marcaEpisodio(s.title || '');
+    if (episodioBuscado) break;
+  }
   return downloads.find((d) => {
     if (!d.filename || isJunkMatch(d)) return false;
     if (skipHardcoded && HARDCODED_SUBS_RE.test(d.filename)) return false;
+    if (episodioBuscado && marcaEpisodio(d.filename) !== episodioBuscado) return false;
     const fn = d.filename.toLowerCase();
     if (!fn.includes(ty!.year)) return false; // ancla fuerte: el año debe estar
     if (!titleWords.every((w) => fn.includes(w))) return false;

@@ -24,6 +24,7 @@ import {
   audioLangRank,
   extractTitleYear,
   findCachedByTitleYear,
+  marcaEpisodio,
   hasHardcodedSubs,
   isCinemaLeakSource,
   hasNonLatinTitle,
@@ -566,6 +567,32 @@ describe('extractTitleYear / findCachedByTitleYear — rescate cuando el cachead
       { id: 'part3', download: 'x', filename: 'The.Godfather.Part.III.1990.1080p.mkv', filesize: 2_000_000_000 },
     ];
     expect(findCachedByTitleYear(partIII, downloads)?.id).toBe('part3');
+  });
+
+  test('caso real Crystal Lake: buscando el E05 no rescata el E04 que ya estaba en la cuenta', () => {
+    const e05 = [
+      stream({
+        title: 'Crystal Lake (2026) S01E05 1080p Dual-Lat',
+        behaviorHints: { filename: 'Crystal.Lake.S01E05.2026.1080P-Dual-Lat.mkv' },
+      }),
+    ];
+    const soloE04: RDDownload[] = [
+      { id: '3JR6OYLIENJC2', download: 'x', filename: 'Crystal.Lake.S01E04.2026.1080P-Dual-Lat.mkv', filesize: 2_200_000_000 },
+    ];
+    expect(findCachedByTitleYear(e05, soloE04)).toBeUndefined();
+    const conE05: RDDownload[] = [
+      ...soloE04,
+      { id: 'KTS6QT2J4JURC', download: 'x', filename: 'Crystal.Lake.S01E05.2026.1080P-Dual-Lat.mkv', filesize: 2_256_236_826 },
+    ];
+    expect(findCachedByTitleYear(e05, conE05)?.id).toBe('KTS6QT2J4JURC');
+  });
+
+  test('marcaEpisodio reconoce S01E05, s1.e5 y 1x05, y no confunde E05 con E050', () => {
+    expect(marcaEpisodio('Crystal.Lake.S01E05.2026.mkv')).toBe('1x5');
+    expect(marcaEpisodio('show s1.e5 720p')).toBe('1x5');
+    expect(marcaEpisodio('Show 1x05 HDTV')).toBe('1x5');
+    expect(marcaEpisodio('Show.S01E050.mkv')).toBe('1x50');
+    expect(marcaEpisodio('The Godfather (1972) 1080p.mkv')).toBeNull();
   });
 
   test('no matchea basura ni un año distinto', () => {
