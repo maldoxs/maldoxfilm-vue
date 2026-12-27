@@ -148,6 +148,21 @@ const DIRECT_PLAY_MAX_WAIT_TV_MS = 45000;
  */
 const ESPERA_COPIA_VERIFICADA_TV_MS = 25000;
 
+/** Momento del ultimo boton, tecla o toque del usuario, para el diagnostico de pausas. */
+let ultimoGestoUsuario = 0;
+let gestosEnganchados = false;
+/** Se engancha una sola vez por pagina, aunque el reproductor se abra muchas veces. */
+function engancharGestosUsuario() {
+  if (gestosEnganchados || typeof document === 'undefined') return;
+  gestosEnganchados = true;
+  const anotarGesto = () => {
+    ultimoGestoUsuario = Date.now();
+  };
+  for (const ev of ['keydown', 'pointerdown', 'touchstart']) {
+    document.addEventListener(ev, anotarGesto, { capture: true, passive: true });
+  }
+}
+
 /** Por que se abandono el ultimo intento de reproduccion directa (para avisar en pantalla). */
 let motivoFalloDirecto = '';
 
@@ -996,6 +1011,8 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
     return ` | mem ${usada}/${tope}MB`;
   }
 
+  engancharGestosUsuario();
+
   function attachDiagnostics(video: HTMLVideoElement) {
     detachDiagnostics();
     diagVideo = video;
@@ -1009,6 +1026,22 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       video.addEventListener(ev, h);
       return [ev, h] as [string, EventListener];
     });
+    // Pausa y reanudacion, con el ultimo boton o toque del usuario: si el video se
+    // reanuda sin un gesto reciente, lo reanudo el codigo o el equipo, no la persona.
+    let pausadoDesde = 0;
+    const alPausar: EventListener = () => {
+      pausadoDesde = Date.now();
+      log('pause');
+    };
+    const alReanudar: EventListener = () => {
+      const enPausa = pausadoDesde ? `${Math.round((Date.now() - pausadoDesde) / 1000)}s en pausa` : 'sin pausa previa';
+      const gesto = ultimoGestoUsuario ? `último gesto hace ${Math.round((Date.now() - ultimoGestoUsuario) / 1000)}s` : 'sin gestos';
+      pausadoDesde = 0;
+      log(`play (${enPausa}, ${gesto})`);
+    };
+    video.addEventListener('pause', alPausar);
+    video.addEventListener('play', alReanudar);
+    diagHandlers.push(['pause', alPausar], ['play', alReanudar]);
   }
   function detachDiagnostics() {
     if (diagHandlers && diagVideo) diagHandlers.forEach(([ev, h]) => diagVideo!.removeEventListener(ev, h));
