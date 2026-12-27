@@ -35,6 +35,10 @@ export interface RdSubTrack {
 
 export interface MediaInfos {
   durationSec: number;
+  /** Lo que RD dice que es el archivo: "movie" o "show", con temporada y episodio en series. */
+  tipo?: string | null;
+  temporada?: number | null;
+  episodio?: number | null;
   videoCodec: string | null;
   audio: RdAudioTrack[];
   subtitles: RdSubTrack[];
@@ -86,8 +90,16 @@ export function parseMediaInfos(raw: unknown): MediaInfos {
     type: str(s.type),
   }));
 
+  // RD manda temporada y episodio como texto ("01", "05"); vacio o 0 es "sin dato".
+  const numero = (v: unknown): number | null => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
   return {
     durationSec: Number(root.duration) || 0,
+    tipo: root.type ? str(root.type).toLowerCase() : null,
+    temporada: numero(root.season),
+    episodio: numero(root.episode),
     videoCodec,
     audio,
     subtitles,

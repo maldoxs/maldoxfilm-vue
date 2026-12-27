@@ -98,3 +98,52 @@ export function validarCopia(
             : 'ok';
   return { veredicto, ...base };
 }
+
+/** Lo que el usuario pidio ver: la pelicula, o la serie con su temporada y capitulo. */
+export interface ObraPedida {
+  tipo: 'movie' | 'tv';
+  temporada?: number | null;
+  episodio?: number | null;
+  /** Duracion de TMDB en minutos; 0 o ausente si no se conoce. */
+  runtimeMin?: number | null;
+}
+
+// Por debajo de esta fraccion de la duracion de TMDB no es el titulo: es una muestra,
+// un archivo cortado o el video de aviso que entrega el enlace mientras RD lo agrega.
+const FRACCION_MINIMA_DE_DURACION = 0.4;
+
+/**
+ * motivoOtroEpisodioPorNombre — el nombre del archivo dice otro capitulo. Devuelve el
+ * motivo, o '' si coincide o si el nombre no dice capitulo.
+ */
+export function motivoOtroEpisodioPorNombre(nombre: string | null | undefined, pedido: ObraPedida): string {
+  if (pedido.tipo !== 'tv' || !pedido.temporada || !pedido.episodio || !nombre) return '';
+  const marca = marcaEpisodio(nombre);
+  const buscada = `${pedido.temporada}x${pedido.episodio}`;
+  return marca && marca !== buscada ? `el nombre dice ${marca}, se pidió ${buscada}` : '';
+}
+
+/**
+ * motivoOtraObra — lo que Real-Debrid informa del archivo contradice lo pedido: otra
+ * temporada u otro capitulo, o una duracion que no puede ser la del titulo. Devuelve el
+ * motivo, o '' si cuadra o si RD no da el dato. Caso Crystal Lake (2026-12-27): se
+ * pidio el E05 y se validaron las pistas del E04.
+ */
+export function motivoOtraObra(info: MediaInfos, pedido: ObraPedida): string {
+  if (pedido.tipo === 'tv' && pedido.temporada && pedido.episodio && info.temporada && info.episodio) {
+    if (info.temporada !== pedido.temporada || info.episodio !== pedido.episodio) {
+      return `RD dice que es ${info.temporada}x${info.episodio}, se pidió ${pedido.temporada}x${pedido.episodio}`;
+    }
+  }
+  const esperadoSec = (pedido.runtimeMin || 0) * 60;
+  if (esperadoSec > 0 && info.durationSec > 0 && info.durationSec < esperadoSec * FRACCION_MINIMA_DE_DURACION) {
+    return `dura ${Math.round(info.durationSec / 60)} min y el título ${Math.round(esperadoSec / 60)} min`;
+  }
+  return '';
+}
+
+/** Temporada y capitulo de un nombre de archivo ("S01E05", "s1.e5" o "1x05") como "1x5", o null. */
+export function marcaEpisodio(nombre: string): string | null {
+  const m = nombre.match(/s(\d{1,2})[ ._-]?e(\d{1,3})(?!\d)/i) || nombre.match(/\b(\d{1,2})x(\d{1,3})\b/i);
+  return m ? `${Number(m[1])}x${Number(m[2])}` : null;
+}

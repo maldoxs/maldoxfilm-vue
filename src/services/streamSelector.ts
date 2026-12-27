@@ -63,6 +63,7 @@
  *   - "Punisher": detectar audio AC3/DTS/TrueHD incompatible y buscar alternativa
  */
 
+import { marcaEpisodio } from './validacionCopia';
 import type {
   TorrentioStream,
   RDDownload,
@@ -185,11 +186,8 @@ export function extractTitleYear(s: TorrentioStream): { title: string; year: str
 
 const SEQUEL_MARKER_RE = /\b(2|3|4|5|ii|iii|iv|v)\b/i;
 
-/** Temporada y capitulo de un nombre de archivo ("S01E05" o "1x05") como "1x5", o null. */
-export function marcaEpisodio(nombre: string): string | null {
-  const m = nombre.match(/s(\d{1,2})[ ._-]?e(\d{1,3})(?!\d)/i) || nombre.match(/\b(\d{1,2})x(\d{1,3})\b/i);
-  return m ? `${Number(m[1])}x${Number(m[2])}` : null;
-}
+// Vive con la validacion de copias, que tambien la usa para revisar el capitulo.
+export { marcaEpisodio };
 
 /** Minusculas, sin tildes, y todo lo que no sea letra o numero pasa a ser un espacio. */
 export function normalizarTitulo(texto: string): string {

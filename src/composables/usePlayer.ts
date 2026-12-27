@@ -60,7 +60,13 @@ import {
   type TpipelineResolveResult,
 } from '../services/rd-t-pipeline';
 import type { RealDebridClient } from '../services/realdebrid';
-import { validarCopia, nombreDiceLatino } from '../services/validacionCopia';
+import {
+  validarCopia,
+  nombreDiceLatino,
+  motivoOtraObra,
+  motivoOtroEpisodioPorNombre,
+  type ObraPedida,
+} from '../services/validacionCopia';
 import type { RdStreamResolver } from '../services/rdStream';
 import { usePlayerStore } from '../stores/player';
 import type { SelectedStream } from '../types';
@@ -144,6 +150,13 @@ const ESPERA_COPIA_VERIFICADA_TV_MS = 25000;
 
 /** Por que se abandono el ultimo intento de reproduccion directa (para avisar en pantalla). */
 let motivoFalloDirecto = '';
+
+/**
+ * Duracion que deberia tener lo que se abre, en segundos: la que RD informo del archivo
+ * validado o, sin ese dato, la de TMDB. 0 si no se conoce. Un video que dura menos de la
+ * mitad no es el titulo y se descarta al abrir.
+ */
+let duracionEsperadaSec = 0;
 
 // ── LATIDO (heartbeat) continuo de RD (2026-07-12) ───────────────────────────
 // EVIDENCIA: en la pestaña de red del reproductor OFICIAL de RD, el player manda
@@ -793,7 +806,15 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
           if (abandonado) return;
           limpiar();
           console.warn(`[RD] Direct Play: metadatos en ${((Date.now() - desde) / 1000).toFixed(1)}s`);
-          if (video.duration && isFinite(video.duration) && video.duration > MIN_VALID_DURATION_SEC) {
+          const muyCorto =
+            duracionEsperadaSec > 0 && isFinite(video.duration) && video.duration < duracionEsperadaSec * 0.5;
+          if (muyCorto) {
+            abandonado = true;
+            motivoFalloDirecto = `el enlace entregó ${Math.round(video.duration / 60)} min de ${Math.round(duracionEsperadaSec / 60)}: no es el título completo`;
+            console.warn(`[RD] Direct Play: dura ${Math.round(video.duration)}s y se esperaban ${Math.round(duracionEsperadaSec)}s — se descarta`);
+            video.src = '';
+            resolve();
+          } else if (video.duration && isFinite(video.duration) && video.duration > MIN_VALID_DURATION_SEC) {
             played = true;
             vigilarPausa(video, streamUrl);
             const resumeAt =
@@ -1805,6 +1826,7 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
     // salteaba el `muted = false`), ese silencio se arrastraba a la SIGUIENTE película. Se
     // fuerza audio SIN silenciar al empezar cada título nuevo, sin importar el motivo.
     video.muted = false;
+    duracionEsperadaSec = 0;
     const myGen = playerStore.generation; // capturado ANTES del fetch — equiv. `const myGen = ++_playerGen`
     isLoadingRd.value = true;
     loadingMessage.value = '🔍 Buscando en Real-Debrid...';
@@ -1828,6 +1850,17 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
     clearMsgTimers();
 
     const { url: streamUrl, rdId, isX265: streamIsX265, fallbackUrl, streamFilename: streamFn } = selected;
+    // Control de identidad: toda copia que se va a abrir, la elegida o un respaldo, tiene
+    // que ser lo que se pidio. Venga del camino que venga (seleccion, rescate, servidor).
+    const pedido: ObraPedida = {
+      tipo: params.type,
+      temporada: params.season ?? null,
+      episodio: params.episode ?? null,
+      // En series la de TMDB llega aparte y al cambiar de capitulo queda un rato la del
+      // anterior: ahi manda la que informa RD del archivo.
+      runtimeMin: params.type === 'movie' ? playerStore.current.runtimeMin || 0 : 0,
+    };
+    duracionEsperadaSec = (pedido.runtimeMin || 0) * 60;
 
     // ── Anime: SIEMPRE usar Anime1V (selector consistente SUB/DUB/HLS) ──
     // Anime1V está hecho para anime: SUB (japonés + subs español) y DUB (latino
@@ -1985,7 +2018,9 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
     let yaFuiAPedirLaPista = false;
     // La copia elegida no tiene ninguna pista en un idioma que sirva (ver mediaInfos).
     let idiomaNoSirve = false;
-    if (rdId) {
+    // Motivo por el que la copia elegida no es lo pedido ('' si lo es o no hay dato).
+    let motivoNoEsLaPedida = motivoOtroEpisodioPorNombre(streamFn, pedido);
+    if (rdId && !motivoNoEsLaPedida) {
       try {
         const info = parseMediaInfos(await opts.rdClient.fetchMediaInfos(rdId));
         // La misma validacion que los respaldos (validacionCopia): la pista que va a
@@ -1995,6 +2030,8 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
           nombreCopia: streamFn,
           equipo: { ac3: ac3Ok, hevc: hevcOk },
         });
+        motivoNoEsLaPedida = motivoOtraObra(info, pedido);
+        if (!motivoNoEsLaPedida && info.durationSec > 60) duracionEsperadaSec = info.durationSec;
         realAudioOk = v.audioSeOye;
         idiomaNoSirve = v.sinIdiomaAceptable;
         realIsHevc = v.esHevc;
@@ -2027,9 +2064,13 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
       try {
         const resuelta = await opts.rdClient.resolveProxyUrl(url);
         const nombre = decodeURIComponent(url.split('/').pop() || '') || null;
+        const otroPorNombre = motivoOtroEpisodioPorNombre(nombre, pedido);
+        if (otroPorNombre) return `no es lo pedido: ${otroPorNombre}`;
         const match = await opts.rdClient.findDownloadMatch(resuelta, url, nombre);
         if (!match?.id) return '';
         const info = parseMediaInfos(await opts.rdClient.fetchMediaInfos(match.id));
+        const otraObra = motivoOtraObra(info, pedido);
+        if (otraObra) return `no es lo pedido: ${otraObra}`;
         console.warn(
           `[RD] Respaldo, códec REAL → video: ${info.videoCodec ?? 'desconocido'} | audio: ${
             info.audio.map((a) => `${a.token}=${a.codec}`).join(', ') || 'sin pistas'
@@ -2149,6 +2190,22 @@ export function usePlayer(opts: UsePlayerOptions): UsePlayerReturn {
     // Es una clase acotada y detectable: formatos de los 2000 (mpeg4 de .avi, wmv, vc1,
     // mpeg2, theora, realvideo, flash). El usuario siempre puede volver a RD con el
     // boton de la barra superior.
+    // La copia elegida no es lo pedido (otro capitulo, o una duracion imposible). No se
+    // abre: se prueban los respaldos, que pasan por el mismo control, y si ninguno sirve,
+    // el siguiente reproductor. Antes de este control se validaba un archivo y se abria
+    // otro (Crystal Lake, 2026-12-27).
+    if (motivoNoEsLaPedida) {
+      console.warn(`[RD] La copia elegida no es la pedida (${motivoNoEsLaPedida}) → probando otras copias cacheadas`);
+      const otraPorIdentidad = listaRespaldos.length ? await probarRespaldos() : null;
+      if (playerStore.isStale(myGen)) return;
+      if (otraPorIdentidad) {
+        arrancarRespaldo(otraPorIdentidad, nombreDiceLatino(nombreDeUrl(otraPorIdentidad)));
+        return;
+      }
+      siguienteReproductor(`la copia no es la pedida: ${motivoNoEsLaPedida}`);
+      return;
+    }
+
     if (videoNoReproducible) {
       // ── Antes de abandonar RD: probar la OTRA copia cacheada (2026-11-15) ──────────
       // Caso real "Cat's Eye" (1985), log de la TV: de 30 copias se eligió `Cats Eye.avi`

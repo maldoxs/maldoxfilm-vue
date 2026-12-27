@@ -4,7 +4,7 @@
 // pista en español como "Spanish", asi que el nombre es lo unico que distingue el latino.
 import { describe, test, expect } from 'vitest';
 import { parseMediaInfos } from '../src/services/mediaInfos';
-import { validarCopia, nombreDiceLatino } from '../src/services/validacionCopia';
+import { validarCopia, nombreDiceLatino, motivoOtraObra, motivoOtroEpisodioPorNombre } from '../src/services/validacionCopia';
 import { pickBestAudio } from '../src/services/rd-t-pipeline';
 
 const pistas = (audio: Record<string, [string, string, string]>, video = 'h264') =>
@@ -100,5 +100,67 @@ describe('pickBestAudio (conversion) — la misma regla', () => {
   });
   test('pista que dice latino → siempre', () => {
     expect(pickBestAudio([{ id: 'lat1', iso: 'spa', lang: 'Latino', codec: 'aac' }, pistasT[1]], 'en', false)).toBe('lat1');
+  });
+});
+
+describe('control de identidad: la copia que se abre es la pedida', () => {
+  // Respuesta real de /streaming/mediaInfos/KTS6QT2J4JURC, Crystal Lake T1E5, 2026-12-27.
+  const crystalE05 = parseMediaInfos({
+    filename: 'Friday the 13th',
+    type: 'show',
+    season: '01',
+    episode: '05',
+    year: 2026,
+    duration: 2968.427,
+    details: { video: { und1: { codec: 'h264' } }, audio: { spa1: { lang_iso: 'spa', codec: 'aac' }, eng1: { lang_iso: 'eng', codec: 'eac3' } } },
+  });
+
+  test('parseMediaInfos lee tipo, temporada y episodio que informa RD', () => {
+    expect(crystalE05.tipo).toBe('show');
+    expect(crystalE05.temporada).toBe(1);
+    expect(crystalE05.episodio).toBe(5);
+    expect(crystalE05.durationSec).toBeCloseTo(2968.4, 0);
+  });
+
+  test('pedido T1E5 y RD dice T1E5: pasa', () => {
+    expect(motivoOtraObra(crystalE05, { tipo: 'tv', temporada: 1, episodio: 5 })).toBe('');
+  });
+
+  test('caso Crystal Lake: pedido T1E5 y el archivo es el T1E4: se rechaza', () => {
+    const e04 = { ...crystalE05, episodio: 4 };
+    expect(motivoOtraObra(e04, { tipo: 'tv', temporada: 1, episodio: 5 })).toMatch(/1x4.*1x5/);
+  });
+
+  test('otra temporada con el mismo número de capítulo: se rechaza', () => {
+    const t2e5 = { ...crystalE05, temporada: 2 };
+    expect(motivoOtraObra(t2e5, { tipo: 'tv', temporada: 1, episodio: 5 })).not.toBe('');
+  });
+
+  test('RD sin temporada ni episodio: no se rechaza por falta de dato', () => {
+    const sinDato = { ...crystalE05, temporada: null, episodio: null };
+    expect(motivoOtraObra(sinDato, { tipo: 'tv', temporada: 1, episodio: 5 })).toBe('');
+  });
+
+  test('película: una muestra de 3 min frente a 120 min de TMDB se rechaza', () => {
+    const muestra = { ...crystalE05, tipo: 'movie', temporada: null, episodio: null, durationSec: 180 };
+    expect(motivoOtraObra(muestra, { tipo: 'movie', runtimeMin: 120 })).toMatch(/3 min.*120 min/);
+  });
+
+  test('película: un corte 20 min más corto que TMDB pasa (versiones distintas)', () => {
+    const corte = { ...crystalE05, tipo: 'movie', temporada: null, episodio: null, durationSec: 100 * 60 };
+    expect(motivoOtraObra(corte, { tipo: 'movie', runtimeMin: 120 })).toBe('');
+  });
+
+  test('película sin duración de TMDB: no se rechaza', () => {
+    const muestra = { ...crystalE05, tipo: 'movie', temporada: null, episodio: null, durationSec: 180 };
+    expect(motivoOtraObra(muestra, { tipo: 'movie', runtimeMin: 0 })).toBe('');
+  });
+
+  test('por nombre: S01E04 cuando se pidió T1E5 se rechaza; sin marca o igual, pasa', () => {
+    const pedido = { tipo: 'tv' as const, temporada: 1, episodio: 5 };
+    expect(motivoOtroEpisodioPorNombre('Crystal.Lake.S01E04.2026.1080P-Dual-Lat.mkv', pedido)).not.toBe('');
+    expect(motivoOtroEpisodioPorNombre('Crystal.Lake.S01E05.2026.1080P-Dual-Lat.mkv', pedido)).toBe('');
+    expect(motivoOtroEpisodioPorNombre('Crystal Lake capitulo cinco.mkv', pedido)).toBe('');
+    expect(motivoOtroEpisodioPorNombre('Oddity.2024.1080p.mkv', { tipo: 'movie' })).toBe('');
   });
 });
