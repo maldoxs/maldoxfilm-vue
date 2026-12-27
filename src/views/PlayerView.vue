@@ -385,7 +385,11 @@ const autoNextCountdownPct = ref(0);
 const autoNextCountdownTransition = ref('none');
 let autoNextTimer: ReturnType<typeof setTimeout> | null = null;
 let autoNextInterval: ReturnType<typeof setInterval> | null = null;
+let autoNextWatch: ReturnType<typeof setInterval> | null = null;
 let autoNextTriggered = false;
+// Con el video propio el aviso sale cuando al archivo le quedan estos segundos, y el
+// cambio de capitulo ocurre 15 s despues: unos 25 s antes del final real.
+const AVISO_SIGUIENTE_RESTANTE_SEC = 40;
 let autoNextEpisodeData: { season: number; episode: number; title: string; desc: string; thumb: string } | null = null;
 let runtimeFetchPromise: Promise<number> | null = null;
 
@@ -490,6 +494,18 @@ function duracionCapituloSec(): number | null {
   if (vp && !vp.isTpipeline && d && isFinite(d) && d > 60) return d;
   const min = playerStore.current.runtimeMin;
   return min > 0 ? min * 60 : null;
+}
+
+/**
+ * Segundos que le quedan al archivo que se esta viendo, o null si no se conoce su duracion
+ * real. No usa la de TMDB: suele diferir del archivo en minutos.
+ */
+function restanteCapituloSec(): number | null {
+  const vp = videoPlayerRef.value;
+  if (!vp) return null;
+  const d = vp.isTpipeline ? vp.tpipelineDuration : vp.videoRef?.duration;
+  if (!d || !isFinite(d) || d < 60) return null;
+  return d - getRealPositionSec();
 }
 
 /** Guarda el progreso del capitulo actual; `visto` lo marca terminado aunque falte el final. */
@@ -682,6 +698,10 @@ function cancelAutoNext() {
     clearInterval(autoNextInterval);
     autoNextInterval = null;
   }
+  if (autoNextWatch) {
+    clearInterval(autoNextWatch);
+    autoNextWatch = null;
+  }
   autoNextTriggered = false;
   autoNextEpisodeData = null;
   autoNextVisible.value = false;
@@ -709,6 +729,18 @@ async function preloadNextEpData() {
   } catch {
     autoNextEpisodeData = null;
   }
+}
+
+/** Oculta el aviso y corta su cuenta, pero sigue vigilando el final del capitulo. */
+function detenerCuentaRegresiva() {
+  if (autoNextInterval) {
+    clearInterval(autoNextInterval);
+    autoNextInterval = null;
+  }
+  autoNextTriggered = false;
+  autoNextVisible.value = false;
+  autoNextCountdownTransition.value = 'none';
+  autoNextCountdownPct.value = 0;
 }
 
 function startAutoNextCountdown() {
@@ -739,6 +771,16 @@ function startAutoNextCountdown() {
 
   let elapsed = 0;
   autoNextInterval = setInterval(() => {
+    // Con el video propio, pausar o volver atras durante la cuenta la suspende: no se
+    // cambia de capitulo con la imagen detenida ni lejos del final.
+    if (isRdSource.value) {
+      const v = videoPlayerRef.value?.videoRef;
+      const restante = restanteCapituloSec();
+      if ((v && v.paused) || (restante !== null && restante > AVISO_SIGUIENTE_RESTANTE_SEC + 5)) {
+        detenerCuentaRegresiva();
+        return;
+      }
+    }
     elapsed++;
     if (elapsed >= SECS) {
       if (autoNextInterval) clearInterval(autoNextInterval);
@@ -755,6 +797,36 @@ function scheduleAutoNext() {
 
   preloadNextEpData();
 
+  const puedeSeguir = () => {
+    const cur = playerStore.current;
+    return canScheduleAutoNext({
+      season: cur.season,
+      episode: cur.episode,
+      totalSeasons: cur.totalSeasons,
+      totalEpisodes: cur.totalEpisodes,
+    });
+  };
+
+  // Video propio (Real-Debrid): se mira la posicion real contra la duracion real del
+  // archivo. El temporizador de reloj de abajo, contado desde el arranque con el 85 % de
+  // la duracion de TMDB, no sabe de pausas ni de "Continuar" a mitad de capitulo y
+  // mostraba el aviso con el capitulo en curso.
+  if (isRdSource.value) {
+    autoNextWatch = setInterval(() => {
+      if (autoNextTriggered || !isRdSource.value) return;
+      const v = videoPlayerRef.value?.videoRef;
+      if (!v || v.paused) return;
+      const restante = restanteCapituloSec();
+      if (restante === null || restante > AVISO_SIGUIENTE_RESTANTE_SEC) return;
+      if (puedeSeguir()) {
+        console.warn(`[PLAYER] Aviso de siguiente capitulo: quedan ${Math.round(restante)}s del archivo`);
+        startAutoNextCountdown();
+      }
+    }, 1000);
+    return;
+  }
+
+  // Reproductores externos (iframe): no se puede leer su posicion, queda el temporizador.
   function doSchedule() {
     const runtime = playerStore.current.runtimeMin;
     const delay = autoNextDelayMs(runtime);

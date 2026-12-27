@@ -499,6 +499,7 @@ defineExpose({
   fullscreen,
   isTpipeline: player.isTpipeline,
   tpipelineOffset: player.tpipelineOffset,
+  tpipelineDuration: player.tpipelineDuration,
   tpipelineSeekTo: player.tpipelineSeekTo,
   /** restartFromZero — "Ver desde el inicio" invocado desde PlayerView (botón junto a la flecha "Volver"). */
   restartFromZero,
